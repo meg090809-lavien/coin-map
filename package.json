@@ -1,0 +1,9 @@
+{
+  "name": "coin-map",
+  "private": true,
+  "description": "Pressed-coin machine map data builder",
+  "dependencies": {
+    "cities.json": "1.1.67",
+    "zipcodes": "8.0.0"
+  }
+}

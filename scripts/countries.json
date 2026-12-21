@@ -1,0 +1,286 @@
+{
+"United States": {
+"iso": "US",
+"zh": "美國"
+},
+"England": {
+"iso": "GB",
+"zh": "英國"
+},
+"Scotland": {
+"iso": "GB",
+"zh": "英國"
+},
+"Wales": {
+"iso": "GB",
+"zh": "英國"
+},
+"Northern Ireland": {
+"iso": "GB",
+"zh": "英國"
+},
+"Germany": {
+"iso": "DE",
+"zh": "德國"
+},
+"Japan": {
+"iso": "JP",
+"zh": "日本"
+},
+"Spain": {
+"iso": "ES",
+"zh": "西班牙"
+},
+"Canada": {
+"iso": "CA",
+"zh": "加拿大"
+},
+"Netherlands": {
+"iso": "NL",
+"zh": "荷蘭"
+},
+"Italy": {
+"iso": "IT",
+"zh": "義大利"
+},
+"France": {
+"iso": "FR",
+"zh": "法國"
+},
+"Australia": {
+"iso": "AU",
+"zh": "澳洲"
+},
+"Portugal": {
+"iso": "PT",
+"zh": "葡萄牙"
+},
+"Hungary": {
+"iso": "HU",
+"zh": "匈牙利"
+},
+"Austria": {
+"iso": "AT",
+"zh": "奧地利"
+},
+"United Arab Emirates": {
+"iso": "AE",
+"zh": "阿聯"
+},
+"Mexico": {
+"iso": "MX",
+"zh": "墨西哥"
+},
+"Malaysia": {
+"iso": "MY",
+"zh": "馬來西亞"
+},
+"Ireland": {
+"iso": "IE",
+"zh": "愛爾蘭"
+},
+"Singapore": {
+"iso": "SG",
+"zh": "新加坡"
+},
+"Russia": {
+"iso": "RU",
+"zh": "俄羅斯"
+},
+"New Zealand": {
+"iso": "NZ",
+"zh": "紐西蘭"
+},
+"Belgium": {
+"iso": "BE",
+"zh": "比利時"
+},
+"Switzerland": {
+"iso": "CH",
+"zh": "瑞士"
+},
+"Slovenia": {
+"iso": "SI",
+"zh": "斯洛維尼亞"
+},
+"Czech Republic": {
+"iso": "CZ",
+"zh": "捷克"
+},
+"Estonia": {
+"iso": "EE",
+"zh": "愛沙尼亞"
+},
+"Greece": {
+"iso": "GR",
+"zh": "希臘"
+},
+"Hong Kong": {
+"iso": "HK",
+"zh": "香港"
+},
+"Israel": {
+"iso": "IL",
+"zh": "以色列"
+},
+"China": {
+"iso": "CN",
+"zh": "中國"
+},
+"Bulgaria": {
+"iso": "BG",
+"zh": "保加利亞"
+},
+"Poland": {
+"iso": "PL",
+"zh": "波蘭"
+},
+"Thailand": {
+"iso": "TH",
+"zh": "泰國"
+},
+"Romania": {
+"iso": "RO",
+"zh": "羅馬尼亞"
+},
+"South Korea": {
+"iso": "KR",
+"zh": "韓國"
+},
+"Lithuania": {
+"iso": "LT",
+"zh": "立陶宛"
+},
+"South Africa": {
+"iso": "ZA",
+"zh": "南非"
+},
+"Guam": {
+"iso": "GU",
+"zh": "關島"
+},
+"Brazil": {
+"iso": "BR",
+"zh": "巴西"
+},
+"Gibraltar": {
+"iso": "GI",
+"zh": "直布羅陀"
+},
+"Malta": {
+"iso": "MT",
+"zh": "馬爾他"
+},
+"Puerto Rico": {
+"iso": "PR",
+"zh": "波多黎各"
+},
+"Latvia": {
+"iso": "LV",
+"zh": "拉脫維亞"
+},
+"Croatia": {
+"iso": "HR",
+"zh": "克羅埃西亞"
+},
+"Norway": {
+"iso": "NO",
+"zh": "挪威"
+},
+"Denmark": {
+"iso": "DK",
+"zh": "丹麥"
+},
+"US Virgin Islands": {
+"iso": "VI",
+"zh": "美屬維京群島"
+},
+"Turkey": {
+"iso": "TR",
+"zh": "土耳其"
+},
+"Principality of Monaco": {
+"iso": "MC",
+"zh": "摩納哥"
+},
+"Macao": {
+"iso": "MO",
+"zh": "澳門"
+},
+"Cayman Islands": {
+"iso": "KY",
+"zh": "開曼群島"
+},
+"Ecuador": {
+"iso": "EC",
+"zh": "厄瓜多"
+},
+"Ukraine": {
+"iso": "UA",
+"zh": "烏克蘭"
+},
+"Panama": {
+"iso": "PA",
+"zh": "巴拿馬"
+},
+"Cyprus": {
+"iso": "CY",
+"zh": "賽普勒斯"
+},
+"Liechtenstein": {
+"iso": "LI",
+"zh": "列支敦斯登"
+},
+"Bermuda": {
+"iso": "BM",
+"zh": "百慕達"
+},
+"Belarus": {
+"iso": "BY",
+"zh": "白俄羅斯"
+},
+"San Marino": {
+"iso": "SM",
+"zh": "聖馬利諾"
+},
+"Kazakhstan": {
+"iso": "KZ",
+"zh": "哈薩克"
+},
+"Jamaica": {
+"iso": "JM",
+"zh": "牙買加"
+},
+"India": {
+"iso": "IN",
+"zh": "印度"
+},
+"Jersey": {
+"iso": "JE",
+"zh": "澤西島"
+},
+"Albania": {
+"iso": "AL",
+"zh": "阿爾巴尼亞"
+},
+"Bahamas": {
+"iso": "BS",
+"zh": "巴哈馬"
+},
+"Finland": {
+"iso": "FI",
+"zh": "芬蘭"
+},
+"St. Martin": {
+"iso": "MF",
+"zh": "聖馬丁"
+},
+"Sweden": {
+"iso": "SE",
+"zh": "瑞典"
+},
+"St. Lucia": {
+"iso": "LC",
+"zh": "聖露西亞"
+}
+}
