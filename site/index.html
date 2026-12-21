@@ -8,7 +8,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
 <meta name="theme-color" content="#0f4c5c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -107,6 +108,7 @@ dialog::backdrop{background:#0008}
 .btn{border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--top);color:#fff;font-weight:700}
 .btn.alt{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
 .upd{flex-basis:100%;font-size:13px;opacity:.75;margin:-6px 0 -4px}
+.logo{width:36px;height:36px;border-radius:9px;flex:none;box-shadow:0 0 0 1px #ffffff33}
 #toTop{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:900;width:48px;height:48px;border-radius:50%;border:0;background:var(--top);color:#fff;font-size:22px;font-weight:700;box-shadow:0 4px 12px #0005}
 #toTop[hidden]{display:none}
 #load{position:fixed;inset:0;display:grid;place-items:center;background:var(--bg);z-index:3000;font-size:16px;color:var(--mute)}
@@ -137,7 +139,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
 <body>
 <div id="load">正在載入壓幣地圖…</div>
 <header id="hd">
- <div class="coin" aria-hidden="true"></div>
+ <img class="logo" src="icon.svg" alt="" width="36" height="36">
  <h1 id="ttl" title="點一下可改標題">壓幣地圖</h1>
  <button id="ttlE" class="tedit" aria-label="編輯標題">✎</button>
  <div class="stats">
