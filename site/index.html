@@ -170,7 +170,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
     <select id="cat" aria-label="地點類型"></select>
    </div>
   </div>
-  <div class="count"><span><span id="cnt"></span> <span id="sync">· 紀錄存在這個瀏覽器</span></span><span><button id="bExp">備份</button> · <button id="bImp">還原</button></span></div>
+  <div class="count"><span><span id="cnt"></span> <span id="sync">· 紀錄存在這個瀏覽器</span></span><span><button id="bZh" hidden>名稱翻中文</button><span id="bZs" hidden> · </span><button id="bExp">備份</button> · <button id="bImp">還原</button></span></div>
   <ul id="list"></ul>
   <button id="more" class="btn alt more" hidden>顯示更多</button>
  </aside>
@@ -184,7 +184,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
    <button class="act w" id="aWant" aria-pressed="false">★ 想去</button>
   </div>
   <div><label class="lb" for="note">我的備註</label><textarea id="note" placeholder="例如：壓了哪幾款、日期、價格、要帶零錢…"></textarea><div class="saved" id="saved"></div></div>
-  <div class="links"><a id="lNav" href="#" target="_blank" rel="noopener">在 Google 地圖開啟</a><a id="lMore" class="alt" href="#" target="_blank" rel="noopener" hidden>前往來源網頁</a></div>
+  <div class="links"><a id="lNav" href="#" target="_blank" rel="noopener">在 Google 地圖開啟</a><a id="lMore" class="alt" href="#" target="_blank" rel="noopener" hidden>前往來源網頁</a><a id="lGt" class="alt" href="#" target="_blank" rel="noopener" hidden>Google 翻譯</a></div>
   <div id="dA" class="addr" hidden></div>
   <div><label class="lb" id="dL">地點資訊</label><div class="desc" id="dD"></div><button id="dT" class="lnk" hidden></button></div>
  </div>
@@ -300,6 +300,7 @@ function buildFilters(){
  $('reg').hidden=regs.length<2;
  $('mac').innerHTML='<option value="">全部機臺</option>'+MACS.map(m=>`<option value="${m}">${m}</option>`).join('');
  $('mac').hidden=DS!=='tw';
+ $('bZh').hidden=$('bZs').hidden=DS==='tw'||!('Translator' in self);
  const hidLabel=DS==='tw'?'不含已撤機':'不含已撤機／已移走';
  $('cat').innerHTML=`<option value="">全部（${hidLabel}） ${act}</option><option value="all+">全部（含已撤機） ${P.length}</option>`+CATS.map(c=>`<option value="${c[0]}">${c[1]} ${P.filter(p=>p.c===c[0]).length}</option>`).join('');
  $('q').placeholder=DS==='tw'?'搜尋地點、縣市、機臺、備註':'搜尋地點、城市、州、說明、備註（英文資料）';
@@ -392,7 +393,7 @@ const WARN={removed:'這個地點已撤機或找不到機臺。',moved:'機臺�
 function fillD(id){
  const p=M[id],m=mk(id),tw=DS==='tw',z=ZH[id]||{};
  $('dN').textContent=tw?p.n:(z.n||p.n);
- $('dZ').hidden=tw||!z.n;$('dZ').textContent=tw?'':(z.n?p.n:'');
+ const busy=!tw&&!z.n&&zhBusy[id];$('dZ').hidden=tw||!(z.n||busy);$('dZ').textContent=tw?'':(z.n?p.n:busy?'中文翻譯中…':'');
  if(!tw&&z.n)$('dZ').className='en';else $('dZ').className='zhn';
  $('dM').textContent=(tw?[p.r,CATN[p.c],p.m]:[p.z||p.r,CATN[p.c],p.m?'款式：'+p.m:'',p.u?'更新：'+p.u:'']).filter(Boolean).join(' · ');
  const w=WARN[p.c]||'';
@@ -410,7 +411,47 @@ function fillD(id){
  $('dD').textContent=(hasZ&&!showEn?z.d:p.d)||'（沒有說明）';
  $('dT').hidden=!hasZ;$('dT').textContent=showEn?'顯示中文翻譯':'顯示英文原文';
  $('lNav').href=tw?`https://www.google.com/maps/search/?api=1&query=${p.la},${p.lo}`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n+', '+p.a);
+ $('lGt').hidden=tw;if(!tw)$('lGt').href='https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text='+encodeURIComponent([p.n,p.a,p.d].filter(Boolean).join('\n\n').slice(0,1500));
+ if(!tw&&!z.t)translateOne(id);
  const src=tw?`https://www.google.com/maps/d/viewer?mid=1prAPVKpZcauNU7ivlPQTIkTae1w&ll=${p.la},${p.lo}&z=18`:p.l;const ok=/^https:\/\//.test(src||'');$('lMore').hidden=!ok;if(ok)$('lMore').href=src;
+}
+/* ---------- Chinese help: the browser's own on-device translator (Chrome), cached in this browser ---------- */
+let TR=null;const zhFail={};
+async function getTR(){
+ if(TR)return TR;
+ try{
+  if(!('Translator' in self))return null;
+  for(const tl of ['zh-Hant','zh']){
+   const a=await Translator.availability({sourceLanguage:'en',targetLanguage:tl});
+   if(a&&a!=='unavailable'){TR=await Translator.create({sourceLanguage:'en',targetLanguage:tl});return TR}
+  }
+ }catch(e){console.warn('translator',e)}
+ return null;
+}
+function putZH(id,v){
+ ZH[id]={...(ZH[id]||{}),...v};
+ try{localStorage.setItem('coinmap-zh',JSON.stringify(ZH))}catch(e){}
+}
+async function translateOne(id){
+ if(zhBusy[id]||zhFail[id]||!('Translator' in self))return;
+ zhBusy[id]=true;if(sel===id)fillD(id);
+ try{
+  const t=await getTR();if(!t)throw 0;
+  const p=M[id];
+  const [n,a,d]=await Promise.all([t.translate(p.n),t.translate(p.a),p.d?t.translate(p.d):'']);
+  putZH(id,{n,a,d,t:1});
+ }catch(e){zhFail[id]=true}
+ zhBusy[id]=false;
+ if(sel===id)fillD(id);
+ refreshOne(id);
+}
+async function translateNames(){
+ const t=await getTR();if(!t){$('bZh').textContent='這個瀏覽器無法翻譯';return}
+ const todo=VIS.slice(0,shown).filter(p=>!ZH[p.id]?.n);
+ if(!todo.length){$('bZh').textContent='這頁都翻好了';return}
+ $('bZh').disabled=true;let i=0;
+ for(const p of todo){try{putZH(p.id,{n:await t.translate(p.n)})}catch(e){break}$('bZh').textContent=`翻譯中 ${++i}/${todo.length}`}
+ $('bZh').disabled=false;$('bZh').textContent='名稱翻中文';drawList();
 }
 function openD(id,fly=true){
  const prev=sel;sel=id;
@@ -452,6 +493,7 @@ function bind(){
  $('aWant').onclick=()=>{saveMark(sel,{want:!mk(sel).want});fillD(sel);refreshOne(sel)};
  $('note').oninput=e=>{if(!sel)return;$('saved').textContent='儲存中…';saveMark(sel,{note:e.target.value});refreshOne(sel)};
  $('ttl').onclick=editTitle;
+ $('bZh').onclick=translateNames;
  $('dT').onclick=()=>{showEn=!showEn;if(sel)fillD(sel)};$('ttlE').onclick=editTitle;
  const dlg=$('dlg');let mode='';
  $('bExp').onclick=()=>{mode='exp';$('gT').textContent='備份我的收集紀錄';$('gP').textContent='複製下面的文字存起來，之後可在「還原」貼回。包含所有國家的紀錄。';$('gA').value=JSON.stringify(marks);$('gA').readOnly=true;$('gOk').textContent='複製';$('gMsg').textContent='';dlg.showModal()};
@@ -471,6 +513,7 @@ function bind(){
   const lt=lsTitle();if(lt)setTitle(lt.v,false);
   const [ic,idx,tw,meta]=await Promise.all([getJSON('icons.json'),getJSON('world/index.json'),getJSON('places.json'),getJSON('meta.json').catch(()=>({}))]);
   ICONS=ic;WIDX=idx;cache.tw=tw;marks=lsLoad();
+  try{ZH=JSON.parse(localStorage.getItem('coinmap-zh')||'{}')}catch(e){ZH={}}
   if(meta.updated)$('upd').textContent='資料更新：'+meta.updated+'（每月第二個週三、月底自動更新）';
   initMap();bind();
   let k='tw';try{k=localStorage.getItem('coinmap-ds')||'tw'}catch(e){}
