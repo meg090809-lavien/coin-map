@@ -131,6 +131,9 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
 .lnk{border:0;background:none;color:var(--gold);text-decoration:underline;font-size:14px;padding:8px 0;min-height:36px}
 #list .en{font-size:13px;color:var(--mute)}
 .addr div+div{margin-top:4px}
+.trb{margin-top:10px;width:100%}
+.zcard{margin-top:10px;border:1px solid var(--gold);background:var(--goldbg);border-radius:10px;padding:12px;font-size:15px;line-height:1.65;overflow-wrap:anywhere}
+.zcard b{display:block;font-size:13px;color:var(--mute)}.zcard p{margin:0 0 10px;white-space:pre-wrap}.zcard small{color:var(--mute);font-size:13px}
 .cl{border-radius:50%;background:#e0a526;color:#fff;font:700 14px/1 "Noto Sans TC",sans-serif;display:grid;place-items:center;border:3px solid #fff;box-shadow:0 1px 4px #0006}
 .legend .lnote{font-size:12px;color:var(--mute);line-height:1.3;display:block;margin-top:4px}
 #list{flex:1}
@@ -184,9 +187,10 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
    <button class="act w" id="aWant" aria-pressed="false">★ 想去</button>
   </div>
   <div><label class="lb" for="note">我的備註</label><textarea id="note" placeholder="例如：壓了哪幾款、日期、價格、要帶零錢…"></textarea><div class="saved" id="saved"></div></div>
-  <div class="links"><a id="lNav" href="#" target="_blank" rel="noopener">在 Google 地圖開啟</a><a id="lMore" class="alt" href="#" target="_blank" rel="noopener" hidden>前往來源網頁</a><a id="lGt" class="alt" href="#" target="_blank" rel="noopener" hidden>Google 翻譯</a></div>
+  <div class="links"><a id="lNav" href="#" target="_blank" rel="noopener">在 Google 地圖開啟</a><a id="lMore" class="alt" href="#" target="_blank" rel="noopener" hidden>前往來源網頁</a></div>
   <div id="dA" class="addr" hidden></div>
-  <div><label class="lb" id="dL">地點資訊</label><div class="desc" id="dD"></div><button id="dT" class="lnk" hidden></button></div>
+  <div><label class="lb" id="dL">地點資訊</label><div class="desc" id="dD"></div><button id="dT" class="btn trb" hidden>翻譯成中文</button>
+   <div id="zC" class="zcard" aria-live="polite" hidden></div></div>
  </div>
 </section>
 <button id="toTop" aria-label="回到最上方" hidden>↑</button>
@@ -221,7 +225,7 @@ const HIDDEN=new Set(['removed','moved']);
 const MACS=['伊格','阿拉丁','昇昇','佳思特','詠悅','樂業','立而方','臨果','拾光'];
 const TW_REG=['北部','中部','南部','東部・外島'];
 const PAGE=300;
-let ZH={},SAMPLE=null,zhBusy={},showEn=false,DS='tw',P=[],M={},CATS=TW_CATS,CATN={},ICONS={},WIDX=[],cache={},marks={},sel=null,map,layer,cluster,markers={},store=null,uid=null,base={},shown=PAGE;
+let ZH={},SAMPLE=null,zhBusy={},DS='tw',P=[],M={},CATS=TW_CATS,CATN={},ICONS={},WIDX=[],cache={},marks={},sel=null,map,layer,cluster,markers={},store=null,uid=null,base={},shown=PAGE;
 const F={q:'',st:'all',reg:'',mac:'',cat:''};
 const mk=id=>marks[id]||{};
 const gone=p=>HIDDEN.has(p.c)&&(DS==='tw'?p.c==='removed':true);
@@ -300,7 +304,7 @@ function buildFilters(){
  $('reg').hidden=regs.length<2;
  $('mac').innerHTML='<option value="">全部機臺</option>'+MACS.map(m=>`<option value="${m}">${m}</option>`).join('');
  $('mac').hidden=DS!=='tw';
- $('bZh').hidden=$('bZs').hidden=DS==='tw'||!('Translator' in self);
+ $('bZh').hidden=$('bZs').hidden=DS==='tw';
  const hidLabel=DS==='tw'?'不含已撤機':'不含已撤機／已移走';
  $('cat').innerHTML=`<option value="">全部（${hidLabel}） ${act}</option><option value="all+">全部（含已撤機） ${P.length}</option>`+CATS.map(c=>`<option value="${c[0]}">${c[1]} ${P.filter(p=>p.c===c[0]).length}</option>`).join('');
  $('q').placeholder=DS==='tw'?'搜尋地點、縣市、機臺、備註':'搜尋地點、城市、州、說明、備註（英文資料）';
@@ -393,7 +397,7 @@ const WARN={removed:'這個地點已撤機或找不到機臺。',moved:'機臺�
 function fillD(id){
  const p=M[id],m=mk(id),tw=DS==='tw',z=ZH[id]||{};
  $('dN').textContent=tw?p.n:(z.n||p.n);
- const busy=!tw&&!z.n&&zhBusy[id];$('dZ').hidden=tw||!(z.n||busy);$('dZ').textContent=tw?'':(z.n?p.n:busy?'中文翻譯中…':'');
+ $('dZ').hidden=tw||!z.n;$('dZ').textContent=tw?'':z.n?p.n:'';
  if(!tw&&z.n)$('dZ').className='en';else $('dZ').className='zhn';
  $('dM').textContent=(tw?[p.r,CATN[p.c],p.m]:[p.z||p.r,CATN[p.c],p.m?'款式：'+p.m:'',p.u?'更新：'+p.u:'']).filter(Boolean).join(' · ');
  const w=WARN[p.c]||'';
@@ -404,54 +408,69 @@ function fillD(id){
  if(!tw){
   const pos=p.la==null?'（地圖上無法定位）':p.q==='zip'?'（地圖位置依郵遞區號，為大概位置）':'（地圖位置為城市大概位置）';
   $('dA').innerHTML='';
-  for(const t of [z.a?'中文地址：'+z.a:'位置：'+(p.z||''),'地址：'+p.a,pos]){const d=document.createElement('div');d.textContent=t;$('dA').appendChild(d)}
+  for(const t of ['位置：'+(p.z||''),'地址：'+p.a,pos]){const d=document.createElement('div');d.textContent=t;$('dA').appendChild(d)}
  }
- const hasZ=!tw&&z.d&&p.d;
- $('dL').textContent=tw?'地點資訊':(hasZ&&!showEn?'機臺說明（中文翻譯）':'機臺說明（英文原文）');
- $('dD').textContent=(hasZ&&!showEn?z.d:p.d)||'（沒有說明）';
- $('dT').hidden=!hasZ;$('dT').textContent=showEn?'顯示中文翻譯':'顯示英文原文';
+ $('dL').textContent=tw?'地點資訊':'機臺說明（原文）';
+ $('dD').textContent=p.d||'（沒有說明）';
+ drawCard(id);
  $('lNav').href=tw?`https://www.google.com/maps/search/?api=1&query=${p.la},${p.lo}`:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(p.n+', '+p.a);
- $('lGt').hidden=tw;if(!tw)$('lGt').href='https://translate.google.com/?sl=auto&tl=zh-TW&op=translate&text='+encodeURIComponent([p.n,p.a,p.d].filter(Boolean).join('\n\n').slice(0,1500));
- if(!tw&&!z.t)translateOne(id);
  const src=tw?`https://www.google.com/maps/d/viewer?mid=1prAPVKpZcauNU7ivlPQTIkTae1w&ll=${p.la},${p.lo}&z=18`:p.l;const ok=/^https:\/\//.test(src||'');$('lMore').hidden=!ok;if(ok)$('lMore').href=src;
 }
-/* ---------- Chinese help: the browser's own on-device translator (Chrome), cached in this browser ---------- */
-let TR=null;const zhFail={};
-async function getTR(){
- if(TR)return TR;
+/* ---------- Chinese help: Google translation shown in a card, cached in this browser ---------- */
+const zhErr={};
+async function gtx(text){
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),15000);
  try{
-  if(!('Translator' in self))return null;
-  for(const tl of ['zh-Hant','zh']){
-   const a=await Translator.availability({sourceLanguage:'en',targetLanguage:tl});
-   if(a&&a!=='unavailable'){TR=await Translator.create({sourceLanguage:'en',targetLanguage:tl});return TR}
-  }
- }catch(e){console.warn('translator',e)}
- return null;
+  const r=await fetch('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-TW&dt=t',{method:'POST',body:new URLSearchParams({q:text}),signal:ac.signal});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const out=((await r.json())[0]||[]).map(x=>x[0]||'').join('').trim();
+  if(!out)throw new Error('empty');
+  return out;
+ }finally{clearTimeout(to)}
 }
 function putZH(id,v){
  ZH[id]={...(ZH[id]||{}),...v};
  try{localStorage.setItem('coinmap-zh',JSON.stringify(ZH))}catch(e){}
 }
+function drawCard(id){
+ const z=ZH[id]||{},tw=DS==='tw',box=$('zC'),btn=$('dT');
+ btn.hidden=tw||!!z.t;btn.disabled=!!zhBusy[id];
+ btn.textContent=zhBusy[id]?'翻譯中…':zhErr[id]?'再試一次':'翻譯成中文';
+ box.hidden=tw||!(z.t||zhErr[id]);box.replaceChildren();
+ if(box.hidden)return;
+ const add=(t,x)=>{const e=document.createElement(t);e.textContent=x;box.appendChild(e)};
+ if(!z.t){add('div',zhErr[id]==='busy'?'翻譯次數太頻繁，Google 暫時不給用，請過一陣子再試。':'目前無法翻譯，請確認網路後再試一次。');return}
+ for(const [k,v] of [['名稱',z.n],['地址',z.a],['說明',z.d]])if(v){add('b',k);add('p',v)}
+ add('small','Google 自動翻譯，僅供參考');
+}
 async function translateOne(id){
- if(zhBusy[id]||zhFail[id]||!('Translator' in self))return;
- zhBusy[id]=true;if(sel===id)fillD(id);
+ const p=M[id];if(!p||zhBusy[id])return;
+ zhBusy[id]=true;delete zhErr[id];drawCard(id);
  try{
-  const t=await getTR();if(!t)throw 0;
-  const p=M[id];
-  const [n,a,d]=await Promise.all([t.translate(p.n),t.translate(p.a),p.d?t.translate(p.d):'']);
-  putZH(id,{n,a,d,t:1});
- }catch(e){zhFail[id]=true}
+  // one request: line 1 = name, line 2 = address, the rest = notes
+  const one=x=>(x||'').replace(/\s+/g,' ').trim()||'-';
+  const L=(await gtx([one(p.n),one(p.a),p.d||''].join('\n').trim())).split('\n');
+  if(L.length<2)throw new Error('line mismatch');
+  putZH(id,{n:L[0].trim(),a:p.a?L[1].trim():'',d:L.slice(2).join('\n').trim(),t:1});
+ }catch(e){zhErr[id]=e.message==='HTTP 429'?'busy':'fail'}
  zhBusy[id]=false;
  if(sel===id)fillD(id);
- refreshOne(id);
+ if(M[id])refreshOne(id);
 }
 async function translateNames(){
- const t=await getTR();if(!t){$('bZh').textContent='這個瀏覽器無法翻譯';return}
- const todo=VIS.slice(0,shown).filter(p=>!ZH[p.id]?.n);
- if(!todo.length){$('bZh').textContent='這頁都翻好了';return}
- $('bZh').disabled=true;let i=0;
- for(const p of todo){try{putZH(p.id,{n:await t.translate(p.n)})}catch(e){break}$('bZh').textContent=`翻譯中 ${++i}/${todo.length}`}
- $('bZh').disabled=false;$('bZh').textContent='名稱翻中文';drawList();
+ const b=$('bZh'),todo=VIS.slice(0,shown).filter(p=>!ZH[p.id]?.n).slice(0,80);
+ if(!todo.length){b.textContent='這頁都翻好了';return}
+ b.disabled=true;let msg='名稱翻中文';
+ try{
+  for(let i=0;i<todo.length;i+=40){
+   if(i)await new Promise(r=>setTimeout(r,1500));
+   b.textContent=`翻譯中 ${i}/${todo.length}`;
+   const part=todo.slice(i,i+40),out=(await gtx(part.map(p=>p.n.replace(/\s+/g,' ')).join('\n'))).split('\n');
+   if(out.length!==part.length)throw new Error('line mismatch');
+   part.forEach((p,k)=>putZH(p.id,{n:out[k].trim()}));
+  }
+ }catch(e){msg=e.message==='HTTP 429'?'太頻繁，請稍後再試':'翻譯中斷，再試一次'}
+ b.disabled=false;b.textContent=msg;drawList();if(sel)fillD(sel);
 }
 function openD(id,fly=true){
  const prev=sel;sel=id;
@@ -494,7 +513,7 @@ function bind(){
  $('note').oninput=e=>{if(!sel)return;$('saved').textContent='儲存中…';saveMark(sel,{note:e.target.value});refreshOne(sel)};
  $('ttl').onclick=editTitle;
  $('bZh').onclick=translateNames;
- $('dT').onclick=()=>{showEn=!showEn;if(sel)fillD(sel)};$('ttlE').onclick=editTitle;
+ $('dT').onclick=()=>{if(sel)translateOne(sel)};$('ttlE').onclick=editTitle;
  const dlg=$('dlg');let mode='';
  $('bExp').onclick=()=>{mode='exp';$('gT').textContent='備份我的收集紀錄';$('gP').textContent='複製下面的文字存起來，之後可在「還原」貼回。包含所有國家的紀錄。';$('gA').value=JSON.stringify(marks);$('gA').readOnly=true;$('gOk').textContent='複製';$('gMsg').textContent='';dlg.showModal()};
  $('bImp').onclick=()=>{mode='imp';$('gT').textContent='還原收集紀錄';$('gP').textContent='貼上之前備份的文字。相同地點會以較新的紀錄為準。';$('gA').value='';$('gA').readOnly=false;$('gOk').textContent='還原';$('gMsg').textContent='';dlg.showModal()};
