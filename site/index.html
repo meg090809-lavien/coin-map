@@ -75,7 +75,9 @@ input[type=search]{flex:1}
 .dh .meta{font-size:13px;color:var(--mute);margin-top:4px}
 .close{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);font-size:22px;line-height:1}
 .db{overflow-y:auto;padding:14px 16px 24px;display:grid;gap:14px}
-.acts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1500;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;font-size:15px;box-shadow:0 6px 20px #0005;width:max-content;max-width:calc(100vw - 32px)}
+#toast[hidden]{display:none}#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 10px;white-space:nowrap}
 .act{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;min-height:52px;font-weight:700;font-size:16px}
 .act.h[aria-pressed=true]{background:var(--have);border-color:var(--have);color:#fff}
 .act.w[aria-pressed=true]{background:var(--want);border-color:var(--want);color:#fff}
@@ -167,6 +169,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
     <button data-v="not" aria-pressed="false">未收集</button>
     <button data-v="want" aria-pressed="false">想去</button>
     <button data-v="note" aria-pressed="false">有備註</button>
+    <button data-v="hide" aria-pressed="false">已隱藏</button>
    </div>
    <div class="row">
     <select id="reg" aria-label="地區"></select>
@@ -186,6 +189,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
   <div class="acts">
    <button class="act h" id="aHave" aria-pressed="false">✓ 已收集</button>
    <button class="act w" id="aWant" aria-pressed="false">★ 想去</button>
+   <button class="act" id="aHide">隱藏</button>
   </div>
   <div><label class="lb" for="note">我的備註</label><textarea id="note" placeholder="例如：壓了哪幾款、日期、價格、要帶零錢…"></textarea><div class="saved" id="saved"></div></div>
   <div class="links"><a id="lNav" href="#" target="_blank" rel="noopener">在 Google 地圖開啟</a><a id="lMore" class="alt" href="#" target="_blank" rel="noopener" hidden>前往來源網頁</a><button id="dT" class="trb" hidden>翻譯成中文</button></div>
@@ -194,6 +198,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
   <div><label class="lb" id="dL">地點資訊</label><div class="desc" id="dD"></div></div>
  </div>
 </section>
+<div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">復原</button></div>
 <button id="toTop" aria-label="回到最上方" hidden>↑</button>
 <dialog id="dlg"><div class="dl">
  <h3 id="gT"></h3><p id="gP"></p>
@@ -242,7 +247,7 @@ function initStore(){}
 const timers={};
 function saveMark(id,patch){
  const v={...mk(id),...patch,t:Date.now()};
- if(!v.have&&!v.want&&!(v.note||'').trim())delete marks[id];else marks[id]=v;
+ if(!v.have&&!v.want&&!v.hide&&!(v.note||'').trim())delete marks[id];else marks[id]=v;
  lsSave();clearTimeout(timers[id]);
  timers[id]=setTimeout(()=>{
   if(!store){if(sel===id)$('saved').textContent='已儲存（存在這個瀏覽器，換裝置請用備份／還原）';return}
@@ -335,7 +340,8 @@ function mIcon(p){
 }
 function visible(p){
  const m=mk(p.id);
- if(F.cat==='all+'){}else if(F.cat){if(p.c!==F.cat)return false}else if(gone(p))return false;
+ if(!!m.hide!==(F.st==='hide'))return false; // hidden places show only under 已隱藏
+ if(F.cat==='all+'||(F.st==='hide'&&!F.cat)){}else if(F.cat){if(p.c!==F.cat)return false}else if(gone(p))return false;
  if(F.reg&&p.r!==F.reg)return false;
  if(F.mac&&!(p.m||'').includes(F.mac))return false;
  if(F.st==='have'&&!m.have)return false;
@@ -360,7 +366,8 @@ function render(){
  if(DS==='tw')ms.forEach(m=>layer.addLayer(m));else cluster.addLayers(ms);
  VIS.sort((a,b)=>gone(a)-gone(b)||(a.r||'').localeCompare(b.r||'','zh-Hant')||a.n.localeCompare(b.n,'zh-Hant'));
  const nomap=VIS.filter(p=>p.la==null).length;
- $('cnt').textContent=`顯示 ${VIS.length} / ${P.length} 個地點`+(nomap?`（${nomap} 個無法標在地圖上）`:'');
+ const nh=P.filter(p=>mk(p.id).hide).length;
+ $('cnt').textContent=`顯示 ${VIS.length} / ${P.length} 個地點`+(nh&&F.st!=='hide'?`（已隱藏 ${nh} 個）`:'')+(nomap?`（${nomap} 個無法標在地圖上）`:'');
  drawList();drawLegend();stats();
 }
 function row(p){
@@ -375,11 +382,21 @@ function drawList(){
  const left=VIS.length-shown;$('more').hidden=left<=0;$('more').textContent=`顯示更多（還有 ${left} 個）`;
 }
 function stats(){
- const act=P.filter(p=>!gone(p));
+ const live=P.filter(p=>!mk(p.id).hide),act=live.filter(p=>!gone(p));
  const haveAct=act.filter(p=>mk(p.id).have).length;
- $('sHave').textContent=P.filter(p=>mk(p.id).have).length;$('sWant').textContent=P.filter(p=>mk(p.id).want).length;
- $('sAct').textContent=act.length;$('sRem').textContent=P.length-act.length;
+ $('sHave').textContent=live.filter(p=>mk(p.id).have).length;$('sWant').textContent=live.filter(p=>mk(p.id).want).length;
+ $('sAct').textContent=act.length;$('sRem').textContent=live.length-act.length;
  $('prog').style.width=(act.length?haveAct/act.length*100:0)+'%';
+}
+/* ---------- hide / restore a place ---------- */
+let toastT;
+function setHide(id,on){
+ saveMark(id,{hide:on});
+ if(sel===id)closeD();
+ render();
+ $('toastT').textContent=on?'已隱藏這個地點':'已恢復顯示';$('toast').hidden=false;
+ $('toastU').onclick=()=>{$('toast').hidden=true;saveMark(id,{hide:!on});render()};
+ clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},6000);
 }
 function refreshAll(){if(map&&P.length)render();if(sel&&M[sel])fillD(sel)}
 function refreshOne(id){
@@ -403,7 +420,7 @@ function fillD(id){
  $('dM').textContent=(tw?[p.r,CATN[p.c],p.m]:[p.z||p.r,CATN[p.c],p.m?'款式：'+p.m:'',p.u?'更新：'+p.u:'']).filter(Boolean).join(' · ');
  const w=WARN[p.c]||'';
  $('dW').hidden=!w;$('dW').textContent=tw&&p.c==='removed'?'這個地點已撤機或找不到機臺（原地圖黃色十字）。':w;
- $('aHave').setAttribute('aria-pressed',!!m.have);$('aWant').setAttribute('aria-pressed',!!m.want);
+ $('aHave').setAttribute('aria-pressed',!!m.have);$('aWant').setAttribute('aria-pressed',!!m.want);$('aHide').textContent=m.hide?'取消隱藏':'隱藏';
  if(document.activeElement!==$('note'))$('note').value=m.note||'';
  $('dA').hidden=tw;
  if(!tw){
@@ -514,6 +531,7 @@ function bind(){
  $('toTop').onclick=()=>{scrollTo({top:0,behavior:'smooth'});$('list').scrollTo({top:0,behavior:'smooth'})};
  addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&!$('dlg').open)closeD()});
  $('aHave').onclick=()=>{const v=!mk(sel).have;saveMark(sel,v?{have:true,want:false}:{have:false});fillD(sel);refreshOne(sel)};
+ $('aHide').onclick=()=>{if(sel)setHide(sel,!mk(sel).hide)};
  $('aWant').onclick=()=>{saveMark(sel,{want:!mk(sel).want});fillD(sel);refreshOne(sel)};
  $('note').oninput=e=>{if(!sel)return;$('saved').textContent='儲存中…';saveMark(sel,{note:e.target.value});refreshOne(sel)};
  $('ttl').onclick=editTitle;
@@ -525,7 +543,7 @@ function bind(){
  $('gNo').onclick=()=>dlg.close();
  $('gOk').onclick=async()=>{
   if(mode==='exp'){try{await navigator.clipboard.writeText($('gA').value);$('gMsg').textContent='已複製'}catch(e){$('gA').select();$('gMsg').textContent='請手動全選複製'}return}
-  try{const o=JSON.parse($('gA').value);let n=0;for(const [k,v] of Object.entries(o)){if(!/^[\w-]+$/.test(k)||k==='_cfg'||typeof v!=='object'||!v)continue;if(!marks[k]||(v.t||0)>=(marks[k].t||0)){saveMark(k,{have:!!v.have,want:!!v.want,note:String(v.note||'')});n++}}$('gMsg').textContent=`已還原 ${n} 筆`;refreshAll()}catch(e){$('gMsg').textContent='格式不正確'}
+  try{const o=JSON.parse($('gA').value);let n=0;for(const [k,v] of Object.entries(o)){if(!/^[\w-]+$/.test(k)||k==='_cfg'||typeof v!=='object'||!v)continue;if(!marks[k]||(v.t||0)>=(marks[k].t||0)){saveMark(k,{have:!!v.have,want:!!v.want,hide:!!v.hide,note:String(v.note||'')});n++}}$('gMsg').textContent=`已還原 ${n} 筆`;refreshAll()}catch(e){$('gMsg').textContent='格式不正確'}
  };
  const setH=()=>document.documentElement.style.setProperty('--hh',$('hd').offsetHeight+'px');
  new ResizeObserver(setH).observe($('hd'));setH();
