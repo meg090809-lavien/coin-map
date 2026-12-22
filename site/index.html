@@ -77,6 +77,22 @@ input[type=search]{flex:1}
 .db{overflow-y:auto;padding:14px 16px 24px;display:grid;gap:14px}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1500;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;gap:8px;font-size:15px;box-shadow:0 6px 20px #0005;width:max-content;max-width:calc(100vw - 32px)}
+body.pick #toast{bottom:calc(136px + env(safe-area-inset-bottom))}body.pick #toTop{bottom:calc(136px + env(safe-area-inset-bottom))}
+#bPick[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
+#pbar{position:fixed;right:0;bottom:0;width:400px;z-index:950;background:var(--bg);border-top:2px solid var(--gold);box-shadow:0 -6px 20px #0003;padding:8px 14px calc(12px + env(safe-area-inset-bottom));display:grid;gap:8px}
+#pbar[hidden]{display:none}
+.pr{display:flex;align-items:center;gap:8px}.pr b{flex:1}
+#pbar button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);padding:0 14px;font-size:15px;font-weight:700}
+#pbar button:disabled{opacity:.4}
+.pa{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#pbar .pa [data-k=have]{background:var(--have);color:#fff}#pbar .pa [data-k=want]{background:var(--want);color:#fff}#pbar .pa [data-k=hide]{background:var(--ink);color:var(--bg)}
+#list .ck{display:none}
+body.pick #list li{grid-template-columns:24px 28px minmax(0,1fr) auto}
+body.pick #list .ck{display:grid;place-items:center;width:24px;height:24px;border:2px solid var(--mute);border-radius:7px;color:#fff;font:700 15px/1 sans-serif}
+#list li.pk{background:var(--goldbg)}#list li.pk .ck{background:var(--gold);border-color:var(--gold)}#list li.pk .ck::before{content:"✓"}
+.mk.pk{outline:4px solid var(--gold);outline-offset:1px;border-radius:50%}
+body.pick aside{padding-bottom:130px}
+@media(max-width:820px){#pbar{width:100%}}
 #toast[hidden]{display:none}#toast button{border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;min-height:44px;padding:0 10px;white-space:nowrap}
 .act{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:10px;min-height:52px;font-weight:700;font-size:16px}
 .act.h[aria-pressed=true]{background:var(--have);border-color:var(--have);color:#fff}
@@ -162,7 +178,7 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
  <aside>
   <div class="filters">
    <div class="row"><select id="area" aria-label="選擇國家或地區" class="area"></select></div>
-   <div class="row"><input type="search" id="q" placeholder="搜尋地點、城市、機臺、備註" aria-label="搜尋"></div>
+   <div class="row"><input type="search" id="q" placeholder="搜尋地點、城市、機臺、備註" aria-label="搜尋"><button id="bPick" class="btn alt" aria-pressed="false">多選</button></div>
    <div class="row seg" role="group" aria-label="收集狀態" id="stSeg">
     <button data-v="all" aria-pressed="true">全部</button>
     <button data-v="have" aria-pressed="false">已收集</button>
@@ -198,6 +214,10 @@ select.area{flex:1;font-weight:700;border-color:var(--gold)}
   <div><label class="lb" id="dL">地點資訊</label><div class="desc" id="dD"></div></div>
  </div>
 </section>
+<div id="pbar" role="toolbar" aria-label="多選操作" hidden>
+ <div class="pr"><b id="pN" aria-live="polite">已選 0 個</b><button id="pAll">全選</button><button id="pX">完成</button></div>
+ <div class="pa"><button data-k="have">已收集</button><button data-k="want">想去</button><button data-k="hide">隱藏</button></div>
+</div>
 <div id="toast" role="status" hidden><span id="toastT"></span><button id="toastU">復原</button></div>
 <button id="toTop" aria-label="回到最上方" hidden>↑</button>
 <dialog id="dlg"><div class="dl">
@@ -335,7 +355,7 @@ function drawLegend(){
  $('legend').innerHTML=CATS.map(c=>`<div>${catIcon(c)}${c[1]}</div>`).join('')+'<div><span style="width:18px;text-align:center;color:var(--have);font-weight:900">✓</span>已收集</div><div><span style="width:18px;text-align:center;color:var(--want);font-size:20px">•</span>想去</div>'+(DS==='tw'?'':'<div class="lnote">位置為城市或郵遞區號的大概位置</div>');
 }
 function mIcon(p){
- const m=mk(p.id),cls=['mk',gone(p)?'x':'',m.have?'have':'',m.want&&!m.have?'want':'',sel===p.id?'sel':''].join(' ');
+ const m=mk(p.id),cls=['mk',gone(p)?'x':'',m.have?'have':'',m.want&&!m.have?'want':'',sel===p.id?'sel':'',PICK.has(p.id)?'pk':''].join(' ');
  return L.divIcon({className:'',html:`<div class="${cls}">${iconHTML(p)}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
 }
 function visible(p){
@@ -351,16 +371,18 @@ function visible(p){
  if(F.q){const z=ZH[p.id]||{};const s=(p.n+' '+(z.n||'')+' '+(z.a||'')+' '+(p.z||'')+' '+(p.m||'')+' '+(p.r||'')+' '+(p.a||'')+' '+(m.note||'')+' '+p.d).toLowerCase();if(!F.q.split(/\s+/).every(w=>s.includes(w)))return false}
  return true;
 }
-let VIS=[];
+let VIS=[],picking=false;const PICK=new Set(); // ids ticked in multi-select mode
 function render(){
  VIS=P.filter(visible);
+ if(PICK.size){const v=new Set(VIS.map(p=>p.id));for(const id of PICK)if(!v.has(id))PICK.delete(id)}
+ drawBar();
  layer.clearLayers();cluster.clearLayers();markers={};
  const ms=[];
  for(const p of VIS){
   if(p.la==null)continue;
   const m=L.marker([p.la,p.lo],{icon:mIcon(p),zIndexOffset:gone(p)?-500:0,title:p.n,keyboard:DS==='tw'});
   if(DS==='tw')m.bindTooltip(esc(p.n)+(gone(p)?'（已撤機）':''),{direction:'top',offset:[0,-12]});
-  m.on('click',()=>openD(p.id,false));
+  m.on('click',()=>picking?togglePick(p.id):openD(p.id,false));
   markers[p.id]=m;ms.push(m);
  }
  if(DS==='tw')ms.forEach(m=>layer.addLayer(m));else cluster.addLayers(ms);
@@ -374,7 +396,7 @@ function row(p){
  const m=mk(p.id),g=gone(p);
  const sub=DS==='tw'?[p.r,CATN[p.c],p.m]:[p.r,CATN[p.c],p.la==null?'無地圖位置':''];
  const zn=ZH[p.id]?.n;
- return `<li data-id="${esc(p.id)}" tabindex="0" class="${g?'x':''} ${sel===p.id?'on':''}">${iconHTML(p)}<div><div class="nm">${esc(zn||p.n)}</div>${zn?`<div class="en">${esc(p.n)}</div>`:''}<div class="sub">${sub.filter(Boolean).map(esc).join(' · ')}</div>${m.note?`<div class="note">✎ ${esc(m.note)}</div>`:''}</div><div class="tags">${tags(p)}</div></li>`;
+ return `<li data-id="${esc(p.id)}" tabindex="0" class="${g?'x':''} ${sel===p.id?'on':''} ${PICK.has(p.id)?'pk':''}" ${picking?`role="checkbox" aria-checked="${PICK.has(p.id)}"`:''}><span class="ck" aria-hidden="true"></span>${iconHTML(p)}<div><div class="nm">${esc(zn||p.n)}</div>${zn?`<div class="en">${esc(p.n)}</div>`:''}<div class="sub">${sub.filter(Boolean).map(esc).join(' · ')}</div>${m.note?`<div class="note">✎ ${esc(m.note)}</div>`:''}</div><div class="tags">${tags(p)}</div></li>`;
 }
 function tags(p){const m=mk(p.id);return (m.have?'<span class="tag h">已收集</span>':'')+(m.want?'<span class="tag w">想去</span>':'')+(p.c==='removed'?'<span class="tag x">已撤</span>':p.c==='moved'?'<span class="tag x">已移走</span>':'')}
 function drawList(){
@@ -388,15 +410,53 @@ function stats(){
  $('sAct').textContent=act.length;$('sRem').textContent=live.length-act.length;
  $('prog').style.width=(act.length?haveAct/act.length*100:0)+'%';
 }
+/* ---------- multi-select ---------- */
+const NAMES={have:'已收集',want:'想去',hide:'隱藏'};
+function setPicking(on){
+ picking=on;PICK.clear();if(on)closeD();
+ document.body.classList.toggle('pick',on);$('pbar').hidden=!on;
+ $('bPick').setAttribute('aria-pressed',on);$('bPick').textContent=on?'完成':'多選';
+ redrawPicks();
+}
+function redrawPicks(){for(const p of VIS)if(markers[p.id])markers[p.id].setIcon(mIcon(p));drawList();drawBar()}
+function togglePick(id){
+ PICK.has(id)?PICK.delete(id):PICK.add(id);const on=PICK.has(id);
+ markers[id]?.setIcon(mIcon(M[id]));
+ const li=document.querySelector(`#list li[data-id="${CSS.escape(id)}"]`);
+ if(li){li.classList.toggle('pk',on);li.setAttribute('aria-checked',on)}
+ drawBar();
+}
+const allHave=k=>PICK.size>0&&[...PICK].every(id=>mk(id)[k]);
+function drawBar(){
+ if(!picking)return;
+ $('pN').textContent=`已選 ${PICK.size} 個`;
+ $('pAll').textContent=VIS.length&&PICK.size===VIS.length?'全部取消':`全選 ${VIS.length} 個`;$('pAll').disabled=!VIS.length;
+ document.querySelectorAll('#pbar [data-k]').forEach(b=>{b.disabled=!PICK.size;b.textContent=(allHave(b.dataset.k)?'取消':'')+NAMES[b.dataset.k]});
+}
+function applyPick(k){
+ const ids=[...PICK],on=!allHave(k),before=ids.map(id=>[id,marks[id]]),t=Date.now();
+ for(const id of ids){
+  const v={...mk(id),[k]:on,t};if(k==='have'&&on)v.want=false;
+  if(v.have||v.want||v.hide||(v.note||'').trim())marks[id]=v;else delete marks[id];
+ }
+ lsSave();PICK.clear();render();
+ toast(`${ids.length} 個地點已${on?'設為':'取消'}「${NAMES[k]}」`,()=>{
+  for(const [id,v] of before)if(v)marks[id]=v;else delete marks[id];
+  lsSave();render();
+ },10000);
+}
+function toast(msg,undo,ms=6000){
+ $('toastT').textContent=msg;$('toast').hidden=false;
+ $('toastU').onclick=()=>{$('toast').hidden=true;undo()};
+ clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},ms);
+}
 /* ---------- hide / restore a place ---------- */
 let toastT;
 function setHide(id,on){
  saveMark(id,{hide:on});
  if(sel===id)closeD();
  render();
- $('toastT').textContent=on?'已隱藏這個地點':'已恢復顯示';$('toast').hidden=false;
- $('toastU').onclick=()=>{$('toast').hidden=true;saveMark(id,{hide:!on});render()};
- clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true},6000);
+ toast(on?'已隱藏這個地點':'已恢復顯示',()=>{saveMark(id,{hide:!on});render()});
 }
 function refreshAll(){if(map&&P.length)render();if(sel&&M[sel])fillD(sel)}
 function refreshOne(id){
@@ -406,7 +466,7 @@ function refreshOne(id){
  const li=document.querySelector(`#list li[data-id="${CSS.escape(id)}"]`);
  if(li&&DS!=='tw'){li.outerHTML=row(p);stats();return}
  if(li){const m=mk(id);li.querySelector('.tags').innerHTML=tags(p);
-  let n=li.querySelector('.note');if(m.note){if(!n){n=document.createElement('div');n.className='note';li.children[1].appendChild(n)}n.textContent='✎ '+m.note}else n?.remove()}
+  let n=li.querySelector('.note');if(m.note){if(!n){n=document.createElement('div');n.className='note';li.children[2].appendChild(n)}n.textContent='✎ '+m.note}else n?.remove()}
  stats();
 }
 
@@ -524,8 +584,11 @@ function bind(){
   if(F.reg){const pts=VIS.filter(p=>p.la!=null).map(p=>[p.la,p.lo]);if(pts.length)map.fitBounds(L.latLngBounds(pts).pad(0.1),{maxZoom:12})}};
  $('mac').onchange=e=>{F.mac=e.target.value;shown=PAGE;render()};
  $('more').onclick=()=>{shown+=PAGE;drawList()};
- $('list').onclick=e=>{const li=e.target.closest('li');if(li){back={id:li.dataset.id,y:scrollY,ls:$('list').scrollTop};openD(li.dataset.id);if(innerWidth<=820)scrollTo({top:0,behavior:'smooth'})}};
- $('list').onkeydown=e=>{if(e.key==='Enter'){const li=e.target.closest('li');if(li)openD(li.dataset.id)}};
+ $('list').onclick=e=>{const li=e.target.closest('li');if(li&&picking){togglePick(li.dataset.id);return}if(li){back={id:li.dataset.id,y:scrollY,ls:$('list').scrollTop};openD(li.dataset.id);if(innerWidth<=820)scrollTo({top:0,behavior:'smooth'})}};
+ $('list').onkeydown=e=>{if(e.key==='Enter'||(picking&&e.key===' ')){const li=e.target.closest('li');if(li){e.preventDefault();picking?togglePick(li.dataset.id):openD(li.dataset.id)}}};
+ $('bPick').onclick=()=>setPicking(!picking);$('pX').onclick=()=>setPicking(false);
+ $('pAll').onclick=()=>{if(PICK.size===VIS.length)PICK.clear();else VIS.forEach(p=>PICK.add(p.id));redrawPicks()};
+ document.querySelector('#pbar .pa').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&PICK.size)applyPick(b.dataset.k)};
  $('dX').onclick=closeD;
  addEventListener('scroll',topBtn,{passive:true});$('list').addEventListener('scroll',topBtn,{passive:true});
  $('toTop').onclick=()=>{scrollTo({top:0,behavior:'smooth'});$('list').scrollTo({top:0,behavior:'smooth'})};
